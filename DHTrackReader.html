@@ -154,6 +154,97 @@
       .session { display: none; }
     }
 
+    @media (max-width: 768px) {
+      body { overflow: hidden; }
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(220px, 38dvh) minmax(0, 62dvh);
+      }
+      aside {
+        grid-row: 1;
+        padding: 10px 12px 12px;
+        border-right: 0;
+        border-bottom: 1px solid #29313a;
+      }
+      main {
+        grid-row: 2;
+        grid-template-rows: minmax(0, 1fr) 210px;
+      }
+      h1 { font-size: 18px; }
+      .subtitle { display: none; }
+      .drop-zone { padding: 9px 10px; }
+      .drop-zone strong { font-size: 13px; }
+      .drop-zone span { font-size: 11px; }
+      .section-label { margin: 8px 0 5px; }
+      .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+      .stat { min-height: 52px; padding: 6px; }
+      .stat span { font-size: 9px; }
+      .stat strong { margin-top: 5px; font-size: 14px; }
+      .stats .stat:nth-child(n+3) { display: none; }
+      .controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 8px;
+      }
+      .control { font-size: 11px; }
+      .color-scales {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .range-row { gap: 4px; font-size: 10px; }
+      .range-wrap { gap: 2px; }
+      .sensitivity { display: grid; grid-template-columns: 1fr 120px; align-items: center; gap: 8px; }
+      .sensitivity strong { grid-column: 2; justify-self: end; }
+      .hint, .session { display: none; }
+      .notice { margin-top: 5px; padding: 6px 8px; }
+      .legend {
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        flex-wrap: wrap;
+        gap: 5px 10px;
+        justify-content: center;
+        padding: 7px 8px;
+      }
+      .legend span { font-size: 9px; }
+      .leaflet-control-topright { right: 4px; }
+      .telemetry {
+        grid-template-columns: 112px minmax(0, 1fr);
+        column-gap: 7px;
+        padding: 8px;
+      }
+      .telemetry-values { gap: 4px; padding: 7px 6px; }
+      .telemetry-value { gap: 3px; font-size: 9px; white-space: normal; }
+      .telemetry-value strong { font-size: 12px; white-space: nowrap; }
+      .telemetry-value strong small { font-size: 8px; }
+      #current-gyro, #current-gforce { font-size: 9px; }
+      .speed-chart-panel { padding: 4px 6px; }
+      .speed-chart-heading { font-size: 9px; }
+      .speed-chart-heading strong { font-size: 9px; }
+      .chart-actions { gap: 4px; }
+      .chart-actions button { min-height: 28px; }
+      .chart-smoothing-tools {
+        max-width: 100%;
+        gap: 5px;
+        padding: 2px 5px;
+      }
+      .chart-smoothing-toggle { font-size: 9px; }
+      .chart-smoothing-level { font-size: 9px; }
+      .chart-smoothing-level input { width: 58px; }
+      #speed-chart text { font-size: 10px; }
+    }
+
+    @media (max-width: 420px) {
+      .app { grid-template-rows: minmax(205px, 36dvh) minmax(0, 64dvh); }
+      main { grid-template-rows: minmax(0, 1fr) 200px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats .stat:nth-child(n+3) { display: block; }
+      .stats .stat:nth-child(n+5) { display: none; }
+      .telemetry { grid-template-columns: 104px minmax(0, 1fr); }
+      .chart-smoothing-level span:first-child { display: none; }
+      .chart-smoothing-level input { width: 46px; }
+      .chart-actions button { max-width: 82px; font-size: 9px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1410,7 +1501,10 @@
         dropZone.classList.remove("dragging");
         loadFile(event.dataTransfer.files[0]);
       });
-      window.addEventListener("resize", () => map.invalidateSize());
+      window.addEventListener("resize", () => {
+        map.invalidateSize();
+        if (chartPoints.length) renderSpeedChart(chartPoints, false);
+      });
 
       syncColorLimits();
       syncSegmentSensitivity();
