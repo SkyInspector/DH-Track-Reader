@@ -17,14 +17,8 @@ DH Track Reader est une application web statique pour visualiser une session de 
 
 Le projet ne nécessite ni compilation ni installation de dépendances locales.
 
-1. Ouvrir `DHTrackReader.html` dans un navigateur récent, ou démarrer un serveur web local depuis le dossier du projet :
-
-   ```bash
-   python -m http.server 8000
-   ```
-
-2. Avec le serveur local, ouvrir [http://localhost:8000/DHTrackReader.html](http://localhost:8000/DHTrackReader.html).
-3. Charger un fichier `.csv` avec le bouton prévu à cet effet ou en le déposant dans la zone de chargement.
+1. Double-cliquer sur `StartSite.bat`. Le script démarre le serveur local qui lit et met à jour les classeurs Calc de `database/`.
+2. Ouvrir `http://127.0.0.1:8000/Setup.html` pour le catalogue ou `http://127.0.0.1:8000/DHTrackReader.html` pour le lecteur de traces. Setup doit être servi par `StartSite.bat` pour accéder aux classeurs et générer les filtres et tris.
 
 Une connexion Internet est nécessaire pour charger les bibliothèques et les fonds de carte externes. Le chargement d’un CSV depuis le sélecteur du navigateur est effectué localement ; les tuiles cartographiques sont, elles, demandées à leurs fournisseurs.
 
@@ -70,7 +64,9 @@ Les coordonnées sont détectées automatiquement : degrés décimaux, degrés/m
 
 ## Utilisation
 
-- **Menu supérieur** : les sections « CARTE », « RUN PREVIEW » et « SPOT LIST » sont indiquées en haut de la page. « HIDE » masque la barre ; « SHOW MENU » la réaffiche.
+- **Menu supérieur** : les sections « SETUP », « RUN PREVIEW » et « SPOT LIST » sont indiquées en haut de la page. « HIDE » masque la barre ; « SHOW MENU » la réaffiche.
+- **Setup** : les catégories Roues, Trucks, Board, Grip, Bushings, Roulements, Semelles, Footstops et Toestops lisent chacune leur classeur `database/*Data.ods`. Dans le format recommandé, la première feuille utilise la cellule A1 pour « Paramètres généraux » et la cellule A2 pour « Paramètres avancés »; les noms de champs généraux sont sur la ligne 1 et ceux des champs avancés sur la ligne 2, à partir de la colonne B. Les modèles commencent à la ligne 3; la colonne ID est obligatoire dans les paramètres généraux et chaque ID doit être unique. Les filtres numériques et par choix sont regroupés sous Général/Avancé. Le menu de tri propose les champs des deux groupes; ceux sans valeur restent visibles mais désactivés jusqu'à ce qu'une donnée soit renseignée. Les champs sont aussi affichés dans la fiche produit. Les anciens classeurs avec une seule ligne d'en-têtes restent compatibles; tous leurs champs sont alors considérés comme généraux. Les classeurs sont relus à chaque sélection de catégorie. Pour les roues, les caractéristiques, descriptions et noms de fichiers image sont dans `database/wheelsData.ods`; les images restent des fichiers séparés dans `Wheels/` et sont associées par ID. Les catégories sans lignes de produits s'affichent avec un catalogue vide.
+- **Éditeur externe de roues** : ouvrir `tools/WheelEditor.html` après avoir lancé `StartSite.bat`. L'éditeur peut ajouter une roue ou modifier un modèle existant; les paramètres et la description sont enregistrés directement dans `database/wheelsData.ods`, et l'image chargée est enregistrée comme fichier séparé dans `Wheels/`. Les ajouts et modifications restent aussi possibles directement dans Calc. Fermer le classeur dans Calc avant d'enregistrer depuis l'éditeur.
 - **Carte** : basculer entre le fond satellite et le fond routier, orienter la carte avec la boussole ou activer le suivi du rider.
 - **Trace** : ajuster les seuils de vitesse qui déterminent ses couleurs.
 - **VMax/VMin** : modifier la variation minimale de vitesse pour régler la détection des segments.
@@ -89,6 +85,16 @@ Les zones de freinage modéré sont affichées en bleu. Les zones de slide déte
 | `DHTrackReader.html` | Structure de la page et chargement des bibliothèques |
 | `DHTrackReader.css` | Mise en page et styles |
 | `DHTrackReader.js` | Lecture et analyse des fichiers, carte, graphique et interactions |
+| `Setup.html` | Catalogue de produits de skate |
+| `Setup.css` | Styles de la page Setup |
+| `Setup.js` | Catégories, recherche et affichage des produits |
+| `database/*Data.ods` | Caractéristiques et lignes de produits par catégorie |
+| `tools/WheelEditor.html` | Outil local séparé pour créer et modifier les roues |
+| `tools/WheelEditor.js` | Formulaire, images et édition des modèles |
+| `tools/WheelEditor.css` | Styles autonomes de l'éditeur externe |
+| `StartSite.bat` | Lance le serveur local et son API d'accès aux classeurs Calc |
+| `tools/start_site.py` | Expose l'API locale de lecture et d'écriture des classeurs Calc |
+| `tools/category_database.py` | Lecture des classeurs ODS avec la bibliothèque standard Python |
 
 ## Dépendances et attribution
 

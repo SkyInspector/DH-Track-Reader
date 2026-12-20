@@ -298,7 +298,17 @@
 
       const icon = document.createElement("span");
       icon.className = "spot-list-icon";
-      icon.textContent = "◆";
+      if (typeof spot.logoSvg === "string" && spot.logoSvg.startsWith("<svg ")) {
+        icon.classList.add("has-logo");
+        const logo = document.createElement("img");
+        logo.className = "spot-list-logo";
+        logo.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(spot.logoSvg)}`;
+        logo.alt = "";
+        logo.draggable = false;
+        icon.append(logo);
+      } else {
+        icon.textContent = "◆";
+      }
       const copy = document.createElement("span");
       copy.className = "spot-list-copy";
       const name = document.createElement("strong");

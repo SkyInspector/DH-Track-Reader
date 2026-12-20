@@ -47,6 +47,7 @@
   let chartPoints = [];
   let chartDisplaySpeeds = [];
   let chartRange = null;
+  let chartViewBoxWidth = 1000;
   let chartView = null;
   let chartPan = null;
   let followRider = false;
@@ -488,6 +489,76 @@
     return `${normalized || "spot"}.json`;
   }
 
+  function simplifyLogoPoints(points, tolerance) {
+    if (points.length <= 2) return points;
+    const keep = new Uint8Array(points.length);
+    keep[0] = 1;
+    keep[points.length - 1] = 1;
+    const ranges = [[0, points.length - 1]];
+
+    while (ranges.length) {
+      const [start, end] = ranges.pop();
+      const first = points[start];
+      const last = points[end];
+      const dx = last.x - first.x;
+      const dy = last.y - first.y;
+      const lengthSquared = dx * dx + dy * dy;
+      let greatestDistance = tolerance;
+      let selectedIndex = -1;
+
+      for (let index = start + 1; index < end; index++) {
+        const point = points[index];
+        const ratio = lengthSquared
+          ? clamp(((point.x - first.x) * dx + (point.y - first.y) * dy) / lengthSquared, 0, 1)
+          : 0;
+        const distance = Math.hypot(point.x - (first.x + ratio * dx), point.y - (first.y + ratio * dy));
+        if (distance > greatestDistance) {
+          greatestDistance = distance;
+          selectedIndex = index;
+        }
+      }
+
+      if (selectedIndex >= 0) {
+        keep[selectedIndex] = 1;
+        ranges.push([start, selectedIndex], [selectedIndex, end]);
+      }
+    }
+
+    return points.filter((point, index) => keep[index]);
+  }
+
+  function createSpotLogoSvg(route) {
+    if (!Array.isArray(route) || route.length < 2 || route.some((point) => !isValidCoordinate(point))) return null;
+
+    const meanLatitude = route.reduce((sum, point) => sum + point.lat, 0) / route.length;
+    const longitudeScale = Math.cos(meanLatitude * Math.PI / 180);
+    const projected = route.map((point) => ({ x: point.lon * longitudeScale, y: -point.lat }));
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    projected.forEach((point) => {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    });
+    const rangeX = maxX - minX;
+    const rangeY = maxY - minY;
+    const scale = Math.min(96 / Math.max(rangeX, 1e-9), 96 / Math.max(rangeY, 1e-9));
+    const offsetX = (120 - rangeX * scale) / 2;
+    const offsetY = (120 - rangeY * scale) / 2;
+    const normalized = projected.map((point) => ({
+      x: offsetX + (point.x - minX) * scale,
+      y: offsetY + (point.y - minY) * scale
+    }));
+    const path = simplifyLogoPoints(normalized, 0.35)
+      .map((point, index) => `${index ? "L" : "M"}${point.x.toFixed(1)},${point.y.toFixed(1)}`)
+      .join(" ");
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="${path}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
   function downloadSpotJson(spot) {
     const blob = new Blob([JSON.stringify(spot, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -612,9 +683,16 @@
       turns: corners,
       corners,
       turnCount: corners.length,
-      route: activeSelection.route,
+      route: routePoints,
       runs: []
     };
+    if (!spot.logoSvg) {
+      spot.logoSvg = createSpotLogoSvg(spot.route);
+      if (!spot.logoSvg) {
+        showNotice("Impossible de créer le logo : le tracé du Spot ne contient pas assez de coordonnées valides.", true);
+        return false;
+      }
+    }
     if (!persistSpots([...spots, spot])) return false;
     downloadSpotJson(spot);
     recomputeSpotMatches();
@@ -886,7 +964,7 @@
 
   function chartTimeAtPointer(event) {
     const bounds = $("speed-chart").getBoundingClientRect();
-    const relativeX = (event.clientX - bounds.left) / bounds.width * 1000;
+    const relativeX = (event.clientX - bounds.left) / bounds.width * chartViewBoxWidth;
     const fraction = clamp((relativeX - chartRange.left) / chartRange.width, 0, 1);
     return chartRange.viewStart + fraction * chartRange.viewDuration;
   }
@@ -946,6 +1024,14 @@
   }
 
   function renderSpeedChart(points, restoreCursor = true) {
+    const svg = $("speed-chart");
+    const svgBounds = svg.getBoundingClientRect();
+    const viewBoxHeight = 190;
+    chartViewBoxWidth = svgBounds.height > 0
+      ? svgBounds.width * viewBoxHeight / svgBounds.height
+      : 1000;
+    svg.setAttribute("viewBox", `0 0 ${chartViewBoxWidth} ${viewBoxHeight}`);
+
     const previousSelection = selectedPointIndex;
     const clock = points.map((point) => parseClockSeconds(point.time));
     let elapsed = 0;
@@ -981,7 +1067,7 @@
     chartView = { start: viewStart, end: viewEnd };
     const maxSpeed = Math.max(10, Math.ceil(points.reduce((maximum, point) => Math.max(maximum, point.speed), 0) / 10) * 10);
     const left = 48;
-    const right = 990;
+    const right = chartViewBoxWidth - 10;
     const top = 10;
     const bottom = 158;
     const width = right - left;
@@ -1019,7 +1105,6 @@
     const visibleEndX = clamp(endX, left, right);
     const bracket = (x) => `M${x - 5},${top}H${x + 5}M${x},${top}V${bottom}M${x - 5},${bottom}H${x + 5}`;
     const trimControls = viewMode === "chrono" ? "" : `<rect class="chart-trim-hit" data-trim-handle="start" x="${clamp(startX, left, right) - 9}" y="${top}" width="18" height="${height}" style="${startX < left || startX > right ? "display:none" : ""}"></rect><rect class="chart-trim-hit" data-trim-handle="end" x="${clamp(endX, left, right) - 9}" y="${top}" width="18" height="${height}" style="${endX < left || endX > right ? "display:none" : ""}"></rect><path class="chart-trim-bracket" d="${bracket(visibleStartX)} ${bracket(visibleEndX)}"></path>`;
-    const svg = $("speed-chart");
     svg.innerHTML = `${grid}<text x="${left}" y="182">${formatDuration(axisStart)}</text><text x="${right}" y="182" text-anchor="end">${formatDuration(axisEnd)}</text><defs><clipPath id="chart-plot-clip"><rect x="${left}" y="${top}" width="${width}" height="${height}"></rect></clipPath></defs><g clip-path="url(#chart-plot-clip)"><path class="chart-line" d="${path}"></path><rect class="chart-excluded" x="${left}" y="${top}" width="${Math.max(0, visibleStartX - left)}" height="${height}"></rect><rect class="chart-excluded" x="${visibleEndX}" y="${top}" width="${Math.max(0, right - visibleEndX)}" height="${height}"></rect><path class="chart-selected-line" d="${selectedPath}"></path><path class="chart-braking-weak" d="${brakingPath(weakBraking)}"></path><path class="chart-braking-strong" d="${brakingPath(strongBraking)}"></path><line id="chart-cursor" class="chart-cursor" x1="${firstPoint.x}" y1="${top}" x2="${firstPoint.x}" y2="${bottom}"></line><circle id="chart-point" class="chart-point" cx="${firstPoint.x}" cy="${firstPoint.y}" r="5"></circle></g><rect class="chart-pan-hit" x="${left}" y="${top}" width="${width}" height="${height}"></rect>${trimControls}`;
     $("chart-empty").style.display = "none";
     if (selectedPointIndex !== null && selectedPointIndex >= trimStartIndex && selectedPointIndex <= trimEndIndex) {
@@ -1356,7 +1441,7 @@
     return zones;
   }
 
-  function updateView() {
+  function updateView({ fitMap = true } = {}) {
     if (!records.length) return;
     const minSpeed = Number($("color-min-speed").value);
     const maxSpeed = Number($("color-max-speed").value);
@@ -1443,7 +1528,7 @@
           permanent: true, direction: "top", offset: [0, -14], className: "speed-tooltip vmin-tooltip", opacity: 1
         }).addTo(speedMarkerLayer);
     });
-    map.fitBounds(L.latLngBounds(latLngs).pad(.12), { maxZoom: 17 });
+    if (fitMap) map.fitBounds(L.latLngBounds(latLngs).pad(.12), { maxZoom: 17 });
     refreshHoverPixelPoints(points);
     selectChartPoint(trimEndIndex);
     $("empty").style.display = "none";
@@ -1612,7 +1697,7 @@
     if (chartPan && chartPan.pointerId === event.pointerId) {
       if (chartPan.mode === "pan") {
         const bounds = $("speed-chart").getBoundingClientRect();
-        const shift = (event.clientX - chartPan.clientX) * 1000 / bounds.width
+        const shift = (event.clientX - chartPan.clientX) * chartViewBoxWidth / bounds.width
           * chartRange.viewDuration / chartRange.width;
         const duration = chartPan.end - chartPan.start;
         const domainStart = viewMode === "chrono" ? chartPoints[trimStartIndex].elapsed : 0;
@@ -1635,7 +1720,7 @@
     const wasTrimming = chartPan.mode !== "pan";
     chartPan = null;
     $("speed-chart").classList.remove("is-panning");
-    if (wasTrimming) updateView();
+    if (wasTrimming) updateView({ fitMap: false });
   };
   $("speed-chart").addEventListener("pointerup", finishChartPointer);
   $("speed-chart").addEventListener("pointercancel", finishChartPointer);
@@ -1643,7 +1728,7 @@
     if (!chartPoints.length || !chartRange) return;
     event.preventDefault();
     const bounds = $("speed-chart").getBoundingClientRect();
-    const relativeX = (event.clientX - bounds.left) / bounds.width * 1000;
+    const relativeX = (event.clientX - bounds.left) / bounds.width * chartViewBoxWidth;
     const fraction = clamp((relativeX - chartRange.left) / chartRange.width, 0, 1);
     const oldDuration = chartRange.viewDuration;
     const samplePeriod = chartRange.duration / Math.max(1, chartPoints.length - 1);
@@ -1713,6 +1798,10 @@
     dropZone.classList.remove("dragging");
     loadFile(event.dataTransfer.files[0]);
   });
+  const chartResizeObserver = new ResizeObserver(() => {
+    if (chartPoints.length) renderSpeedChart(chartPoints, false);
+  });
+  chartResizeObserver.observe($("speed-chart"));
   window.addEventListener("resize", () => map.invalidateSize());
 
   syncColorLimits();
