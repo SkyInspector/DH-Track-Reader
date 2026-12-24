@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Éditeur local de roues</title>
+  <link rel="stylesheet" href="WheelEditor.css">
+</head>
+<body>
+  <main class="wheel-editor-main">
+    <header class="editor-heading">
+      <div>
+        <span class="editor-eyebrow">Outil local autonome · hors du parcours du site</span>
+        <h1>Éditeur de roues</h1>
+        <p>Ajoutez ou modifiez les données du classeur, puis associez une image au modèle.</p>
+      </div>
+    </header>
+
+    <p id="wheel-editor-status" class="editor-guidance" role="status">
+      Démarrez le site avec <code>StartSite.bat</code> pour modifier le classeur et enregistrer les images.
+    </p>
+
+    <form id="wheel-form" class="wheel-form" novalidate>
+      <div class="wheel-form-photo">
+        <div id="wheel-preview-placeholder" class="wheel-preview-placeholder">Photo de la roue</div>
+        <img id="wheel-image-preview" alt="Aperçu de la roue" hidden>
+        <label class="editor-button wheel-image-button" for="wheel-image">Charger une image</label>
+        <input id="wheel-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        <span class="wheel-image-help">PNG, JPEG, WebP ou GIF · 4 Mo maximum</span>
+      </div>
+
+      <div class="wheel-form-content">
+        <div class="wheel-editor-toolbar">
+          <label for="wheel-existing">Roue existante</label>
+          <select id="wheel-existing">
+            <option value="">Nouvelle roue</option>
+          </select>
+          <span id="wheel-id" class="wheel-id"></span>
+        </div>
+        <section class="wheel-form-section">
+          <h2>Modèle</h2>
+          <div class="wheel-fields">
+            <label>Marque<input id="wheel-brand" name="brand" type="text" maxlength="60" required autocomplete="off"></label>
+            <label>Modèle<input id="wheel-model" name="model" type="text" maxlength="60" required autocomplete="off"></label>
+            <label>Diamètre (mm)<input id="wheel-diameter" name="diameter" type="number" min="1" max="200" step="0.1" required></label>
+            <label>Largeur (mm)<input id="wheel-width" name="width" type="number" min="1" max="200" step="0.1" required></label>
+            <label>Dureté (A)<input id="wheel-duro" name="duro" type="number" min="1" max="110" step="0.1" required></label>
+            <label>Offset (mm)<input id="wheel-offset" name="offset" type="number" step="0.1" placeholder="Facultatif"></label>
+            <label>Profil de lèvre
+              <select id="wheel-lip-profile" name="lipProfile">
+                <option value="">Non renseigné</option>
+                <option value="Droit">Droit</option>
+                <option value="Arrondi">Arrondi</option>
+                <option value="Chanfrein">Chanfrein</option>
+              </select>
+            </label>
+            <fieldset class="wheel-color-field">
+              <legend>Couleur(s)</legend>
+              <div id="wheel-color-options" class="wheel-color-options"></div>
+            </fieldset>
+            <label>Diamètre Core (mm)<input id="wheel-core-diameter" name="coreDiameter" type="number" min="0.1" step="0.1" placeholder="Facultatif"></label>
+            <label>Largeur Core (mm)<input id="wheel-core-width" name="coreWidth" type="number" min="0.1" step="0.1" placeholder="Facultatif"></label>
+            <label>Thane Formula<input id="wheel-thane-formula" name="thaneFormula" type="text" maxlength="80" placeholder="SFP2"></label>
+            <label>Prix moyen (€)<input id="wheel-average-price" name="averagePrice" type="number" min="0" step="0.01" placeholder="Facultatif"></label>
+            <label class="wheel-description-field">Description<textarea id="wheel-description" name="description" rows="2" maxlength="240"></textarea></label>
+          </div>
+        </section>
+
+        <section class="wheel-form-section">
+          <h2>Caractéristiques <span>0–10 · pas de 0,1</span></h2>
+          <div class="wheel-ratings">
+            <div class="wheel-rating">
+              <label for="wheel-roll-speed">Roll Speed</label>
+              <input id="wheel-roll-speed" name="rollSpeed" type="range" min="0" max="10" step="0.1" value="7">
+              <output id="wheel-roll-speed-value" for="wheel-roll-speed">7.0</output>
+            </div>
+            <div class="wheel-rating">
+              <label for="wheel-grip">Grip</label>
+              <input id="wheel-grip" name="grip" type="range" min="0" max="10" step="0.1" value="7">
+              <output id="wheel-grip-value" for="wheel-grip">7.0</output>
+            </div>
+            <div class="wheel-rating">
+              <label for="wheel-braking">Braking</label>
+              <input id="wheel-braking" name="braking" type="range" min="0" max="10" step="0.1" value="7">
+              <output id="wheel-braking-value" for="wheel-braking">7.0</output>
+            </div>
+            <div class="wheel-rating">
+              <label for="wheel-durability">Durability</label>
+              <input id="wheel-durability" name="durability" type="range" min="0" max="10" step="0.1" value="7">
+              <output id="wheel-durability-value" for="wheel-durability">7.0</output>
+            </div>
+          </div>
+        </section>
+
+        <section class="wheel-form-section" aria-label="Performance">
+          <h2>Performance</h2>
+          <div class="wheel-ratings">
+            <div class="wheel-rating wheel-rating-derived">
+              <span>Downhill</span>
+              <output id="wheel-downhill-value">7.0</output>
+            </div>
+            <div class="wheel-rating">
+              <label for="wheel-freeride">Freeride</label>
+              <input id="wheel-freeride" name="freeride" type="range" min="1" max="10" step="0.1" value="5">
+              <output id="wheel-freeride-value" for="wheel-freeride">5.0</output>
+            </div>
+            <div class="wheel-rating">
+              <label for="wheel-top-speed">Top Speed</label>
+              <input id="wheel-top-speed" name="topSpeed" type="range" min="1" max="10" step="0.1" value="5">
+              <output id="wheel-top-speed-value" for="wheel-top-speed">5.0</output>
+            </div>
+          </div>
+        </section>
+
+        <div class="wheel-form-actions">
+          <button id="reset-wheel-form" class="editor-button" type="button">Nouveau modèle</button>
+          <button class="editor-button primary" type="submit">Enregistrer dans le classeur</button>
+        </div>
+      </div>
+    </form>
+
+    <p class="editor-footnote">Les paramètres sont enregistrés dans <code>database/wheelsData.ods</code>. Les images restent des fichiers séparés dans <code>Wheels/</code>; l’édition directe dans Calc reste disponible.</p>
+  </main>
+
+  <script src="WheelEditor.js"></script>
+</body>
+</html>

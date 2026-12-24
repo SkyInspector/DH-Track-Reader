@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DH Track Reader - Setup</title>
+  <link rel="stylesheet" href="DHTrackReader.css">
+  <link rel="stylesheet" href="Setup.css">
+</head>
+<body class="setup-page">
+  <header id="top-menu" class="top-menu">
+    <nav class="top-menu-titles" aria-label="Sections principales">
+      <a class="active" href="Setup.html" aria-current="page">SETUP</a>
+      <a href="DHTrackReader.html">RUN PREVIEW</a>
+      <a href="SpotList.html">SPOT LIST</a>
+    </nav>
+    <button id="hide-menu" class="hide-menu-button" type="button" aria-controls="top-menu" aria-expanded="true">HIDE</button>
+  </header>
+  <button id="show-menu" class="show-menu-button" type="button" aria-controls="top-menu" aria-expanded="false" hidden>SHOW MENU</button>
+
+  <main class="setup-main">
+    <section class="setup-heading">
+      <div>
+        <span class="setup-eyebrow">Matériel</span>
+        <h1>Setup</h1>
+        <p>Les composants qui font votre ride. Parcourez les références par catégorie.</p>
+      </div>
+      <label class="setup-search" for="product-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="product-search" type="search" placeholder="Rechercher un produit" autocomplete="off">
+      </label>
+    </section>
+
+    <nav id="category-filters" class="category-filters" aria-label="Catégories de produits">
+      <button class="category-filter" type="button" data-category="wheels" aria-pressed="true">Roues</button>
+      <button class="category-filter" type="button" data-category="trucks" aria-pressed="false">Trucks</button>
+      <button class="category-filter" type="button" data-category="board" aria-pressed="false">Board</button>
+      <button class="category-filter" type="button" data-category="grip" aria-pressed="false">Grip</button>
+      <button class="category-filter" type="button" data-category="bushings" aria-pressed="false">Bushings</button>
+      <button class="category-filter" type="button" data-category="roulements" aria-pressed="false">Roulements</button>
+      <button class="category-filter" type="button" data-category="semelles" aria-pressed="false">Semelles</button>
+      <button class="category-filter" type="button" data-category="footstops" aria-pressed="false">Footstops</button>
+      <button class="category-filter" type="button" data-category="toestops" aria-pressed="false">Toestops</button>
+    </nav>
+    <section class="catalog-controls" aria-label="Filtrage et tri du catalogue">
+      <details class="catalog-control-panel wheel-filter-panel" aria-label="Filtrer par" open>
+        <summary class="wheel-filter-heading">
+          <h2 id="wheel-filter-title">Filtrer par</h2>
+          <span class="wheel-filter-toggle-icon" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="wheel-filter-content-shell">
+          <div class="wheel-filter-actions">
+            <button id="reset-category-filters" type="button">Réinitialiser</button>
+          </div>
+          <fieldset id="category-filter-controls" class="wheel-filter-controls" disabled>
+            <legend class="visually-hidden">Filtres de la catégorie</legend>
+            <details id="general-filter-group" class="wheel-filter-category" open hidden>
+              <summary>Paramètres généraux</summary>
+              <div id="general-category-filters" class="wheel-filters"></div>
+            </details>
+            <details id="advanced-filter-group" class="wheel-filter-category" open hidden>
+              <summary>Paramètres avancés</summary>
+              <div id="advanced-category-filters" class="wheel-filters"></div>
+            </details>
+          </fieldset>
+        </div>
+      </details>
+      <div class="catalog-control-panel sort-panel">
+        <label for="product-sort-criteria">Trier par</label>
+        <select id="product-sort-criteria" disabled>
+          <option value="" selected>Choisir un critère</option>
+        </select>
+        <label class="sort-direction-label" for="product-sort-direction">Ordre</label>
+        <select id="product-sort-direction" disabled>
+          <option value="asc">Du - au +</option>
+          <option value="desc">Du + au -</option>
+        </select>
+      </div>
+    </section>
+    <div class="catalog-heading">
+      <h2 id="catalog-title">Tous les produits</h2>
+      <span id="product-count" class="product-count" aria-live="polite"></span>
+    </div>
+    <p id="wheel-catalog-status" class="wheel-catalog-status" role="status"></p>
+    <section id="product-grid" class="product-grid" aria-live="polite"></section>
+    <p class="setup-note">Les caractéristiques, filtres et tris sont chargés depuis les fichiers Calc de chaque catégorie.</p>
+  </main>
+
+  <script src="Setup.js"></script>
+</body>
+</html>
