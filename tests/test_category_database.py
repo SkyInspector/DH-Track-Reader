@@ -76,7 +76,13 @@ class CategoryDatabaseTests(unittest.TestCase):
                 "advanced": "Paramètres avancés",
             },
         )
-        self.assertTrue(all(field["group"] == "general" for field in data["fields"]))
+        groups = {field["key"]: field["group"] for field in data["fields"]}
+        for key in (
+            "id", "nom", "marque_modele", "longueur_in",
+            "construction", "concave", "flex", "montage",
+        ):
+            self.assertEqual(groups.get(key), "general", key)
+        self.assertLessEqual(set(groups.values()), {"general", "advanced"})
 
     def test_empty_category_workbook_returns_no_products(self):
         data = load_category_data("semelles", PROJECT_ROOT / "database")
